@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KAIRO | קאירו</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --bg-obsidian: #090807;
+            --accent: #D4BEA2;
+        }
+        * {
+            font-family: 'Heebo', sans-serif !important;
+            letter-spacing: -0.02em;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            background-color: var(--bg-obsidian);
+            color: #F7F4EF;
+            font-weight: 800;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+        .hero-viewport {
+            min-height: 100vh;
+            min-height: 100dvh;
+        }
+        @keyframes cameraGlideZoom {
+            0% {
+                transform: scale(1.28) translate3d(0, 14px, 0);
+                filter: brightness(0.38) contrast(1.1);
+            }
+            100% {
+                transform: scale(1.04) translate3d(0, 0, 0);
+                filter: brightness(0.9) contrast(1.05);
+            }
+        }
+        @keyframes ambientRoomDrift {
+            0%, 100% { transform: scale(1.04) translate3d(0, 0, 0); }
+            50% { transform: scale(1.09) translate3d(-8px, -5px, 0); }
+        }
+        .glide-active {
+            animation: cameraGlideZoom 2.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .breathe-active {
+            animation: ambientRoomDrift 22s ease-in-out infinite;
+        }
+        .reveal-node {
+            opacity: 0;
+            transform: translateY(16px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+        .reveal-node.is-shown {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        @keyframes spotPulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.65); }
+            70% { box-shadow: 0 0 0 15px rgba(255, 255, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+        }
+        .hotspot-pin {
+            animation: spotPulse 2.3s infinite;
+        }
+        .glass-luxury {
+            background: rgba(16, 14, 12, 0.84);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+    </style>
+</head>
+<body class="pb-24 sm:pb-0">
+
+    <!-- Floating Header -->
+    <header id="siteHeader" class="fixed top-0 inset-x-0 z-40 px-3 sm:px-8 pt-3 sm:pt-5 reveal-node">
+        <nav class="max-w-6xl mx-auto glass-luxury rounded-full px-4 sm:px-7 py-3 flex items-center justify-between shadow-2xl">
+            <a href="#top" class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full" style="background: var(--accent)"></span>
+                <span class="text-base sm:text-xl font-black text-white">KAIRO | קאירו</span>
+            </a>
+
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="replaySceneGlide()"
+                        class="px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-[11px] font-black text-stone-300 border border-white/10 cursor-pointer">
+                    כניסה חיה &#8635;
+                </button>
+                <button type="button" onclick="openBookingModal('')"
+                        class="hidden sm:inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-xs font-black text-[#090807] cursor-pointer"
+                        style="background: var(--accent)">
+                    <span>שריין שולחן / הזמן עכשיו</span>
+                    <span>&larr;</span>
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Live Cinematic Hero Scene -->
+    <section id="top" class="relative hero-viewport w-full overflow-hidden flex flex-col justify-between pt-20 pb-8 px-4 sm:px-8">
+        <div class="absolute inset-0 z-0 overflow-hidden">
+            <img id="sceneImg" src="https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&amp;fit=crop&amp;w=2000&amp;q=85"
+                 onerror="this.src='https://placehold.co/1600x1000/12100E/D4BEA2?text=KAIRO%20%7C%20%D7%A7%D7%90%D7%99%D7%A8%D7%95'"
+                 alt="KAIRO | קאירו"
+                 class="w-full h-full object-cover object-center glide-active" />
+            <div class="absolute inset-0 bg-gradient-to-l from-[#090807]/95 via-[#090807]/65 to-[#090807]/25"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-[#090807] via-[#090807]/20 to-[#090807]/75"></div>
+        </div>
+
+        <!-- Interactive Pulsing '+' Hotspots -->
+        <div id="spotsLayer" class="absolute inset-0 z-20 pointer-events-none reveal-node"></div>
+
+        <!-- Bottom-Sheet Hotspot Card -->
+        <div id="spotSheet" class="hidden fixed inset-x-0 bottom-0 sm:inset-x-auto sm:left-8 sm:bottom-24 z-50 sm:w-80 glass-luxury rounded-t-3xl sm:rounded-3xl p-5 pb-8 sm:pb-5 shadow-2xl">
+            <div class="w-10 h-1.5 rounded-full bg-white/25 mx-auto mb-3 sm:hidden"></div>
+            <div class="flex items-center justify-between mb-1">
+                <span id="sheetTag" class="text-xs font-black" style="color: var(--accent)"></span>
+                <button type="button" onclick="closeSpotSheet()" class="text-stone-400 hover:text-white text-sm px-2 cursor-pointer">✕</button>
+            </div>
+            <h3 id="sheetTitle" class="text-xl font-black text-white mb-1"></h3>
+            <p id="sheetDesc" class="text-xs font-bold text-stone-300 leading-relaxed mb-4"></p>
+            <button id="sheetBookBtn" type="button"
+                    class="w-full py-3 rounded-full text-xs font-black text-[#090807] cursor-pointer"
+                    style="background: var(--accent)">
+                הזמן עכשיו בוואטסאפ &larr;
+            </button>
+        </div>
+
+        <!-- Hero Headlines -->
+        <div id="heroTextBlock" class="relative z-10 max-w-6xl mx-auto w-full my-auto pt-4 reveal-node">
+            <div class="max-w-xl space-y-4">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-luxury text-[11px] font-black" style="color: var(--accent)">
+                    <span class="w-1.5 h-1.5 rounded-full" style="background: var(--accent)"></span>
+                    <span>מטבח אש פתוחה • יישון יבש • תל אביב</span>
+                </div>
+
+                <h1 class="text-4xl sm:text-6xl font-black text-white leading-[1.06]">
+                    אש, בשר מיושן.<br />
+                    <span style="color: var(--accent)">וחוויית לילה אחרת.</span>
+                </h1>
+
+                <p class="text-stone-200 text-sm sm:text-lg font-bold leading-relaxed max-w-md">
+                    נתחים מובחרים ביישון יבש של 45 יום על גחלי אלון, קוקטיילים בעישון חי וחלל אירוח אינטימי שמרגיש כמו סלון פרטי בלב העיר.
+                </p>
+
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+                    <button type="button" onclick="openBookingModal('')"
+                            class="py-3.5 px-7 rounded-full text-sm font-black text-[#090807] shadow-xl cursor-pointer text-center"
+                            style="background: var(--accent)">
+                        שריין שולחן / הזמן עכשיו &larr;
+                    </button>
+                    <button type="button" onclick="openMenuModal()"
+                            class="py-3.5 px-6 rounded-full glass-luxury text-white text-sm font-black text-center hover:bg-white/10 transition cursor-pointer">
+                        תפריט ומחירון
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="heroBottomHint" class="relative z-10 max-w-6xl mx-auto w-full text-xs font-extrabold text-stone-400 reveal-node">
+            לחצו על סימני ה־<span class="font-black" style="color: var(--accent)">+</span> בתוך החלל לחשיפת ההצעות
+        </div>
+    </section>
+
+    <!-- Inline Menu / Price List Section -->
+    <section id="inlineMenu" class="max-w-5xl mx-auto px-4 sm:px-8 py-14 sm:py-20 space-y-6">
+        <div class="flex items-end justify-between border-b border-white/10 pb-4">
+            <div>
+                <span class="text-xs font-black block mb-1" style="color: var(--accent)">מעודכן להיום</span>
+                <h2 class="text-2xl sm:text-4xl font-black text-white">תפריט השף והגריל</h2>
+            </div>
+            <span class="text-xs font-extrabold text-stone-400">אחד העם 28, תל אביב</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            
+                <div class="p-5 rounded-2xl bg-[#141210] border border-white/10 hover:border-[var(--accent)]/50 transition flex flex-col justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex items-baseline justify-between gap-2">
+                            <h4 class="text-base sm:text-lg font-black text-white">טומהוק וואגיו מיושן (750 ג׳)</h4>
+                            <span class="text-base font-black shrink-0" style="color: var(--accent)">290 ₪</span>
+                        </div>
+                        <p class="text-xs font-bold text-stone-400 leading-relaxed">צליית גחלי אלון, קרם ארטישוק ירושלמי וציר בקר מצומצם</p>
+                    </div>
+                    <button type="button" onclick="openBookingModal('טומהוק וואגיו מיושן (750 ג׳) (290 ₪)')"
+                            class="self-start text-xs font-black hover:underline cursor-pointer" style="color: var(--accent)">
+                        בחירה והזמנה בוואטסאפ &larr;
+                    </button>
+                </div>
+            
+                <div class="p-5 rounded-2xl bg-[#141210] border border-white/10 hover:border-[var(--accent)]/50 transition flex flex-col justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex items-baseline justify-between gap-2">
+                            <h4 class="text-base sm:text-lg font-black text-white">פילה בקר וכמהין שחורות (300 ג׳)</h4>
+                            <span class="text-base font-black shrink-0" style="color: var(--accent)">210 ₪</span>
+                        </div>
+                        <p class="text-xs font-bold text-stone-400 leading-relaxed">מדליון פילה מיושן עם דמי גלאס כמהין ומח עצם צלוי</p>
+                    </div>
+                    <button type="button" onclick="openBookingModal('פילה בקר וכמהין שחורות (300 ג׳) (210 ₪)')"
+                            class="self-start text-xs font-black hover:underline cursor-pointer" style="color: var(--accent)">
+                        בחירה והזמנה בוואטסאפ &larr;
+                    </button>
+                </div>
+            
+                <div class="p-5 rounded-2xl bg-[#141210] border border-white/10 hover:border-[var(--accent)]/50 transition flex flex-col justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex items-baseline justify-between gap-2">
+                            <h4 class="text-base sm:text-lg font-black text-white">טרטר פילה ומח עצם</h4>
+                            <span class="text-base font-black shrink-0" style="color: var(--accent)">84 ₪</span>
+                        </div>
+                        <p class="text-xs font-bold text-stone-400 leading-relaxed">איולי כמהין ובריוש קלוי בחמאה חומה</p>
+                    </div>
+                    <button type="button" onclick="openBookingModal('טרטר פילה ומח עצם (84 ₪)')"
+                            class="self-start text-xs font-black hover:underline cursor-pointer" style="color: var(--accent)">
+                        בחירה והזמנה בוואטסאפ &larr;
+                    </button>
+                </div>
+            
+                <div class="p-5 rounded-2xl bg-[#141210] border border-white/10 hover:border-[var(--accent)]/50 transition flex flex-col justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex items-baseline justify-between gap-2">
+                            <h4 class="text-base sm:text-lg font-black text-white">סמוקד קאירו אולד פאשנד</h4>
+                            <span class="text-base font-black shrink-0" style="color: var(--accent)">64 ₪</span>
+                        </div>
+                        <p class="text-xs font-bold text-stone-400 leading-relaxed">קוקטייל הבית בעישון חי לעיני האורח</p>
+                    </div>
+                    <button type="button" onclick="openBookingModal('סמוקד קאירו אולד פאשנד (64 ₪)')"
+                            class="self-start text-xs font-black hover:underline cursor-pointer" style="color: var(--accent)">
+                        בחירה והזמנה בוואטסאפ &larr;
+                    </button>
+                </div>
+            
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/10 py-10 px-4 text-center space-y-2">
+        <div class="text-lg font-black text-white">KAIRO | קאירו</div>
+        <div class="text-xs font-bold text-stone-400">אחד העם 28, תל אביב</div>
+        <div class="pt-2">
+            <button type="button" onclick="openBookingModal('')" class="text-xs font-black underline cursor-pointer" style="color: var(--accent)">
+                שליחת הודעה ישירה בוואטסאפ &larr;
+            </button>
+        </div>
+    </footer>
+
+    <!-- Sticky Mobile Bottom Action Bar -->
+    <div class="fixed bottom-0 inset-x-0 z-40 sm:hidden glass-luxury border-t border-white/15 px-4 py-3">
+        <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="openBookingModal('')"
+                    class="py-3.5 px-4 rounded-full text-xs font-black text-[#090807] shadow-lg cursor-pointer"
+                    style="background: var(--accent)">
+                שריין שולחן / הזמן עכשיו &larr;
+            </button>
+            <button type="button" onclick="openMenuModal()"
+                    class="py-3.5 px-4 rounded-full bg-white/10 border border-white/15 text-white text-xs font-black flex items-center justify-center cursor-pointer">
+                תפריט ומחירון
+            </button>
+        </div>
+    </div>
+
+    <!-- Full Menu / Services Modal -->
+    <div id="menuModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center sm:p-4 bg-black/85 backdrop-blur-md">
+        <div class="glass-luxury rounded-t-3xl sm:rounded-3xl max-w-2xl w-full p-6 pb-8 sm:p-8 shadow-2xl relative border border-white/15 max-h-[88dvh] overflow-y-auto">
+            <div class="w-10 h-1.5 rounded-full bg-white/25 mx-auto mb-3 sm:hidden"></div>
+            <button type="button" onclick="closeMenuModal()" class="absolute top-5 left-5 w-9 h-9 rounded-full bg-white/10 text-white font-black flex items-center justify-center cursor-pointer">✕</button>
+            <div class="mb-5">
+                <span class="text-xs font-black" style="color: var(--accent)">KAIRO | קאירו</span>
+                <h3 class="text-2xl sm:text-3xl font-black text-white">תפריט השף והגריל</h3>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                
+                <div class="p-5 rounded-2xl bg-[#141210] border border-white/10 hover:border-[var(--accent)]/50 transition flex flex-col justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex items-baseline justify-between gap-2">
+                            <h4 class="text-base sm:text-lg font-black text-white">טומהוק וואגיו מיושן (750 ג׳)</h4>
+                            <span class="text-base font-black shrink-0" style="color: var(--accent)">290 ₪</span>
+                        </div>
+                        <p class="text-xs font-bold text-stone-400 leading-relaxed">צליית גחלי אלון, קרם ארטישוק ירושלמי וציר בקר מצומצם</p>
+                    </div>
+                    <button type="button" onclick="openBookingModal('טומהוק וואגיו מיושן (750 ג׳) (290 ₪)')"
+                            class="self-start text-xs font-black hover:underline cursor-pointer" style="color: var(--accent)">
+                        בחירה והזמנה בוואטסאפ &larr;
+                    </button>
+                </div>
+            
+                <div class="p-5 rounded-2xl bg-[#141210] border border-white/10 hover:border-[var(--accent)]/50 transition flex flex-col justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex items-baseline justify-between gap-2">
+                            <h4 class="text-base sm:text-lg font-black text-white">פילה בקר וכמהין שחורות (300 ג׳)</h4>
+                            <span class="text-base font-black shrink-0" style="color: var(--accent)">210 ₪</span>
+                        </div>
+                        <p class="text-xs font-bold text-stone-400 leading-relaxed">מדליון פילה מיושן עם דמי גלאס כמהין ומח עצם צלוי</p>
+                    </div>
+                    <button type="button" onclick="openBookingModal('פילה בקר וכמהין שחורות (300 ג׳) (210 ₪)')"
+                            class="self-start text-xs font-black hover:underline cursor-pointer" style="color: var(--accent)">
+                        בחירה והזמנה בוואטסאפ &larr;
+                    </button>
+                </div>
+            
+                <div class="p-5 rounded-2xl bg-[#141210] border border-white/10 hover:border-[var(--accent)]/50 transition flex flex-col justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex items-baseline justify-between gap-2">
+                            <h4 class="text-base sm:text-lg font-black text-white">טרטר פילה ומח עצם</h4>
+                            <span class="text-base font-black shrink-0" style="color: var(--accent)">84 ₪</span>
+                        </div>
+                        <p class="text-xs font-bold text-stone-400 leading-relaxed">איולי כמהין ובריוש קלוי בחמאה חומה</p>
+                    </div>
+                    <button type="button" onclick="openBookingModal('טרטר פילה ומח עצם (84 ₪)')"
+                            class="self-start text-xs font-black hover:underline cursor-pointer" style="color: var(--accent)">
+                        בחירה והזמנה בוואטסאפ &larr;
+                    </button>
+                </div>
+            
+                <div class="p-5 rounded-2xl bg-[#141210] border border-white/10 hover:border-[var(--accent)]/50 transition flex flex-col justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex items-baseline justify-between gap-2">
+                            <h4 class="text-base sm:text-lg font-black text-white">סמוקד קאירו אולד פאשנד</h4>
+                            <span class="text-base font-black shrink-0" style="color: var(--accent)">64 ₪</span>
+                        </div>
+                        <p class="text-xs font-bold text-stone-400 leading-relaxed">קוקטייל הבית בעישון חי לעיני האורח</p>
+                    </div>
+                    <button type="button" onclick="openBookingModal('סמוקד קאירו אולד פאשנד (64 ₪)')"
+                            class="self-start text-xs font-black hover:underline cursor-pointer" style="color: var(--accent)">
+                        בחירה והזמנה בוואטסאפ &larr;
+                    </button>
+                </div>
+            
+            </div>
+        </div>
+    </div>
+
+    <!-- WhatsApp Booking / Order Modal -->
+    <div id="bookingModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center sm:p-4 bg-black/85 backdrop-blur-md">
+        <div class="glass-luxury rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 pb-8 sm:p-7 shadow-2xl relative border border-white/15">
+            <div class="w-10 h-1.5 rounded-full bg-white/25 mx-auto mb-3 sm:hidden"></div>
+            <button type="button" onclick="closeBookingModal()" class="absolute top-5 left-5 w-9 h-9 rounded-full bg-white/10 text-white font-black flex items-center justify-center cursor-pointer">✕</button>
+            <div class="space-y-4">
+                <div>
+                    <span class="text-xs font-black" style="color: var(--accent)">מענה מיידי בוואטסאפ</span>
+                    <h3 class="text-2xl font-black text-white">שריין שולחן / הזמן עכשיו</h3>
+                </div>
+                <form onsubmit="submitToWhatsApp(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-black text-stone-300 mb-1">בחירת שירות / פריט</label>
+                        <select id="waServiceSelect" class="w-full px-3.5 py-3 rounded-xl bg-[#090807] border border-white/15 text-xs font-black text-white">
+                            <option value="טומהוק וואגיו מיושן (750 ג׳) (290 ₪)">טומהוק וואגיו מיושן (750 ג׳) — 290 ₪</option><option value="פילה בקר וכמהין שחורות (300 ג׳) (210 ₪)">פילה בקר וכמהין שחורות (300 ג׳) — 210 ₪</option><option value="טרטר פילה ומח עצם (84 ₪)">טרטר פילה ומח עצם — 84 ₪</option><option value="סמוקד קאירו אולד פאשנד (64 ₪)">סמוקד קאירו אולד פאשנד — 64 ₪</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-black text-stone-300 mb-1">שם מלא</label>
+                            <input type="text" id="waClientName" required placeholder="השם שלך"
+                                   class="w-full px-3.5 py-2.5 rounded-xl bg-[#090807] border border-white/15 text-xs font-bold text-white" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-black text-stone-300 mb-1">מועד / הערה</label>
+                            <input type="text" id="waClientNote" placeholder="היום ב-20:00"
+                                   class="w-full px-3.5 py-2.5 rounded-xl bg-[#090807] border border-white/15 text-xs font-bold text-white" />
+                        </div>
+                    </div>
+                    <button type="submit"
+                            class="w-full py-3.5 rounded-full text-sm font-black text-[#090807] shadow-lg cursor-pointer mt-2"
+                            style="background: var(--accent)">
+                        שלח אישור לוואטסאפ &larr;
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const spotsData = [{"top":"28%","left":"22%","title":"טומהוק וואגיו מיושן","tag":"290 ₪ • מנת הדגל","desc":"נתח טומהוק משויש ביישון יבש של 45 יום על גחלי אלון, קרם ארטישוק וציר בקר."},{"top":"48%","left":"16%","title":"קוקטייל קאירו מעושן","tag":"64 ₪ • בר השף","desc":"ברבן מיושן בחביות אלון, תאנים מקורמלות ועישון שבבי עץ דובדבן לעיני האורח."},{"top":"66%","left":"26%","title":"טרטר פילה ומח עצם","tag":"84 ₪ • ראשונות","desc":"פילה בקר קצוץ בסכין, מח עצם צלוי בטאבון ובריוש חמאה חומה."}];
+        const targetWa = "972501234567";
+        const siteTitle = "KAIRO | קאירו";
+
+        function startSceneGlide() {
+            const img = document.getElementById('sceneImg');
+            document.querySelectorAll('.reveal-node').forEach(el => el.classList.remove('is-shown'));
+            img.classList.remove('breathe-active');
+            void img.offsetWidth;
+            img.classList.add('glide-active');
+
+            setTimeout(() => {
+                document.getElementById('siteHeader').classList.add('is-shown');
+                document.getElementById('heroTextBlock').classList.add('is-shown');
+            }, 950);
+
+            setTimeout(() => {
+                document.getElementById('spotsLayer').classList.add('is-shown');
+                document.getElementById('heroBottomHint').classList.add('is-shown');
+            }, 1450);
+
+            setTimeout(() => {
+                img.classList.remove('glide-active');
+                img.classList.add('breathe-active');
+            }, 2150);
+        }
+
+        function replaySceneGlide() {
+            closeSpotSheet();
+            startSceneGlide();
+        }
+
+        function mountHotspots() {
+            const layer = document.getElementById('spotsLayer');
+            layer.innerHTML = '';
+            spotsData.forEach(s => {
+                const pin = document.createElement('button');
+                pin.type = 'button';
+                pin.style.top = s.top;
+                pin.style.left = s.left;
+                pin.style.borderColor = 'var(--accent)';
+                pin.style.color = 'var(--accent)';
+                pin.className = 'hotspot-pin pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 w-11 h-11 rounded-full glass-luxury border-2 flex items-center justify-center font-black text-xl cursor-pointer shadow-xl';
+                pin.textContent = '+';
+                pin.onclick = () => {
+                    document.getElementById('sheetTag').textContent = s.tag;
+                    document.getElementById('sheetTitle').textContent = s.title;
+                    document.getElementById('sheetDesc').textContent = s.desc;
+                    document.getElementById('sheetBookBtn').onclick = () => {
+                        closeSpotSheet();
+                        openBookingModal(s.title);
+                    };
+                    document.getElementById('spotSheet').classList.remove('hidden');
+                };
+                layer.appendChild(pin);
+            });
+        }
+
+        function closeSpotSheet() {
+            document.getElementById('spotSheet').classList.add('hidden');
+        }
+
+        function openMenuModal() {
+            const m = document.getElementById('menuModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeMenuModal() {
+            const m = document.getElementById('menuModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function openBookingModal(preselect) {
+            closeMenuModal();
+            if (preselect) {
+                const sel = document.getElementById('waServiceSelect');
+                for (let opt of sel.options) {
+                    if (opt.value.includes(preselect)) sel.value = opt.value;
+                }
+            }
+            const m = document.getElementById('bookingModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeBookingModal() {
+            const m = document.getElementById('bookingModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function submitToWhatsApp(e) {
+            e.preventDefault();
+            const service = document.getElementById('waServiceSelect').value;
+            const name = document.getElementById('waClientName').value.trim();
+            const note = document.getElementById('waClientNote').value.trim();
+            const text = `היי ${siteTitle}! פנייה חדשה דרך האתר:\n• שם: ${name}\n• בחירה: ${service}${note ? '\n• מועד/הערה: ' + note : ''}`;
+            window.open(`https://wa.me/${targetWa}?text=${encodeURIComponent(text)}`, '_blank');
+            closeBookingModal();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            mountHotspots();
+            startSceneGlide();
+        });
+    </script>
+</body>
+</html>
